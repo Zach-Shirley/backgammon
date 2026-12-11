@@ -13,6 +13,7 @@ There is no build step. Serve the folder with any web server, for example `pytho
 
 - `npm test` runs the rules tests.
 - `node test/arena.mjs hard easy 100` plays two bot levels against each other.
+- `node test/beginner.mjs easy 200` plays a simple, careful beginner against a bot level.
 - `node train/train.mjs 25` retrains the bot. It learned by playing itself; the result is `js/weights.js`.
 
 The bots see only the board and the dice already rolled.

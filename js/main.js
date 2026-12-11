@@ -4,7 +4,7 @@ import { BoardView } from "./board.js";
 import { muted, play, setMuted } from "./sound.js";
 
 const $ = (id) => document.getElementById(id);
-const SAVE = "backgammon:save:v1", PREFS = "backgammon:prefs:v1";
+const SAVE = "backgammon:save:v1", PREFS = "backgammon:prefs:v1", SCORES = "backgammon:scores:v1";
 const COLORS = ["Ivory", "Indigo"];
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* not saved */ } };
@@ -50,6 +50,13 @@ function validSave(s) {
   for (let i = 1; i <= 24; i++) s.board[i] > 0 ? (a += s.board[i]) : (b -= s.board[i]);
   return a === 15 && b === 15;
 }
+// The running score against each opponent, kept until the player resets it.
+function scoreFor(level) {
+  const s = read(SCORES)?.[level];
+  return Array.isArray(s) && s.length === 2 && s.every((n) => Number.isFinite(n) && n >= 0) ? s : [0, 0];
+}
+const keepScore = (level, score) => write(SCORES, { ...read(SCORES), [level]: score });
+
 // Waits, and keeps waiting while a dialog is open (that is the pause). False if the game was replaced.
 async function wait(ms, id) {
   await new Promise((r) => setTimeout(r, ms));
@@ -58,14 +65,14 @@ async function wait(ms, id) {
 }
 
 // ---------- flow ----------
-function newGame(level, cubeOn, score = [0, 0]) {
+function newGame(level, cubeOn) {
   run++;
   busy = false;
   selected = null;
   let a, b;
   do { a = d6(); b = d6(); } while (a === b);
   g = {
-    board: startBoard(), level, cubeOn, cube: { value: 1, owner: null }, score,
+    board: startBoard(), level, cubeOn, cube: { value: 1, owner: null }, score: scoreFor(level),
     turn: a > b ? 0 : 1, phase: "move", dice: [a, b], left: [a, b], undo: [], trail: [], opening: true
   };
   closeOverlay();
@@ -80,6 +87,7 @@ function resume(saved) {
   busy = false;
   selected = null;
   g = saved;
+  g.score = scoreFor(g.level);
   closeOverlay();
   view.sync(g.board, true);
   render();
@@ -112,6 +120,7 @@ function finish(winner, points, kind) {
   selected = null;
   g.phase = "over";
   g.score = g.score.map((s, i) => s + (i === winner ? points : 0));
+  keepScore(g.level, g.score);
   save();
   render();
   play(vsBot() && winner === 1 ? "lose" : "win");
@@ -369,6 +378,11 @@ function showHome() {
   busy = false;
   const saved = read(SAVE), can = validSave(saved);
   const modes = [...Object.entries(LEVELS).map(([k, v]) => [k, v.label]), ["two", "2 players"]];
+  const tally = () => {
+    const [a, b] = scoreFor(prefs.level), two = prefs.level === "two";
+    return a + b ? `${two ? COLORS[0] : "You"} <b>${a}</b> – <b>${b}</b> ${two ? COLORS[1] : `${LEVELS[prefs.level].label} bot`} <button data-a="reset">Reset score</button>` : "";
+  };
+  const drawTally = () => { $("tally").innerHTML = tally(); };
   const draw = () => overlay(`
     <svg class="art" viewBox="0 0 120 70" aria-hidden="true"><path d="M4 70C8 40 16 28 22 4c6 24 14 36 18 66Z" fill="#c96f45"/><path d="M42 70c4-30 12-42 18-66 6 24 14 36 18 66Z" fill="#dcc08e"/><path d="M80 70c4-30 12-42 18-66 6 24 14 36 18 66Z" fill="#c96f45"/><circle cx="22" cy="56" r="13" fill="#ecdcbf" stroke="#8c6d42" stroke-width="2"/><circle cx="22" cy="32" r="13" fill="#ecdcbf" stroke="#8c6d42" stroke-width="2"/><circle cx="98" cy="56" r="13" fill="#3b3fa6" stroke="#8188d8" stroke-width="2"/></svg>
     <h1>Backgammon</h1>
@@ -376,6 +390,7 @@ function showHome() {
     ${can ? `<button class="btn gold" data-a="cont">Continue ${saved.level === "two" ? "two-player game" : `vs ${LEVELS[saved.level].label} bot`}</button>` : ""}
     <button class="btn ${can ? "quiet" : "gold"}" data-a="play">${can ? "New game" : "Play"}</button>
     <div class="seg" role="group" aria-label="Opponent">${modes.map(([k, t]) => `<button data-a="level" data-k="${k}" aria-pressed="${prefs.level === k}">${t}</button>`).join("")}</div>
+    <p id="tally">${tally()}</p>
     <label class="sw"><span>Doubling cube<small>Raise the stakes mid-game</small></span><input type="checkbox" id="cubeBox" ${prefs.cube ? "checked" : ""}><i></i></label>
     <button class="btn quiet" data-a="help">How to play</button>`, {
     cont: () => resume(saved),
@@ -384,7 +399,9 @@ function showHome() {
       prefs.level = b.dataset.k;
       write(PREFS, prefs);
       for (const x of document.querySelectorAll(".seg button")) x.setAttribute("aria-pressed", x === b);
+      drawTally();
     },
+    reset: () => { keepScore(prefs.level, [0, 0]); drawTally(); },
     help: () => showHelp(draw)
   }, "home");
   draw();
@@ -399,7 +416,7 @@ function showMenu() {
     <p>Your game is saved. On a keyboard, Space rolls and ends your turn, and U undoes.</p>`, {
     close: closeOverlay,
     help: () => showHelp(() => { closeOverlay(); showMenu(); }),
-    restart: () => newGame(g.level, g.cubeOn, g.score),
+    restart: () => newGame(g.level, g.cubeOn),
     home: showHome
   });
 }
@@ -415,7 +432,7 @@ function showOver(winner, points, kind) {
     <div class="big">${g.score[0]} – ${g.score[1]}</div><p>${nameOf(0)} – ${nameOf(1)}</p>
     <button class="btn gold" data-a="again">Play again</button>
     <button class="btn quiet" data-a="home">Main menu</button>`, {
-    again: () => newGame(g.level, g.cubeOn, g.score),
+    again: () => newGame(g.level, g.cubeOn),
     home: showHome
   });
 }

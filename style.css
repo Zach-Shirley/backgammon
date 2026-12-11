@@ -123,3 +123,8 @@ h2 { font-size: 1.7rem; }
   .checker { transition-duration: .08s; }
   .die.rolling, .can .rim { animation: none; }
 }
+
+#tally { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 7px; margin: -4px 0; }
+#tally:empty { display: none; }
+#tally b { color: var(--gold); font: 700 1.25rem var(--serif); }
+#tally button { min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--soft); font-size: .88rem; text-decoration: underline; }

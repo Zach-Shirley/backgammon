@@ -8,8 +8,8 @@ export const net = new Net(HIDDEN, new Int16Array(bytes.buffer));
 
 // noise: how badly a level misjudges positions. deep: look ahead to the opponent's reply.
 export const LEVELS = {
-  easy: { label: "Easy", noise: 0.5, deep: false },
-  medium: { label: "Medium", noise: 0.16, deep: false },
+  easy: { label: "Easy", noise: 0.75, deep: false },
+  medium: { label: "Medium", noise: 0.24, deep: false },
   hard: { label: "Hard", noise: 0, deep: true }
 };
 

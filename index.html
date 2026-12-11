@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c1220">
+<meta name="description" content="Backgammon against three levels of bot, or two players on one screen.">
+<title>Backgammon</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="game">
+  <header>
+    <button id="menuBtn" class="icon" aria-label="Pause and menu"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+    <div class="side" id="side1"></div>
+    <div id="score" aria-label="Score"></div>
+    <div class="side" id="side0"></div>
+    <button id="muteBtn" class="icon" aria-label="Sound"></button>
+  </header>
+  <div id="stage"></div>
+  <section id="controls">
+    <p id="status" aria-live="polite"></p>
+    <div id="bar">
+      <button id="leftBtn" class="btn quiet">Undo</button>
+      <div id="dice"></div>
+      <button id="mainBtn" class="btn gold">Roll</button>
+    </div>
+  </section>
+</main>
+<div id="overlay" hidden></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

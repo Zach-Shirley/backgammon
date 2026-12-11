@@ -1,0 +1,1 @@
+{"name":"backgammon","private":true,"type":"module","scripts":{"test":"node --test test/*.test.mjs","train":"node train/train.mjs"}}
